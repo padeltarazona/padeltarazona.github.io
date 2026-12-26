@@ -1,0 +1,16 @@
+:80 {
+    @django path /api/* /admin /admin/*
+    handle @django {
+        reverse_proxy api:8000 {
+            flush_interval -1
+        }
+    }
+    handle /static/* {
+        root * /srv
+        file_server
+    }
+    handle {
+        root * /srv
+        file_server
+    }
+}

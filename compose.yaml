@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Falta PGPASSWORD}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build: backend
+    env_file: .env
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Falta SECRET_KEY}
+    volumes: [media:/app/media, static:/app/staticfiles]
+    depends_on:
+      db: {condition: service_healthy}
+    command: sh -ec 'python manage.py migrate && python manage.py collectstatic --noinput && exec gunicorn config.wsgi -b 0.0.0.0:8000 --workers 2 --threads 12 --timeout 75'
+    healthcheck:
+      test: ["CMD","python","-c","import socket; socket.create_connection(('127.0.0.1',8000),2)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  jobs:
+    build: backend
+    env_file: .env
+    depends_on:
+      api: {condition: service_healthy}
+    command: sh -c 'while true; do python manage.py syncclub; sleep 60; done'
+  web:
+    build: frontend
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["127.0.0.1:8080:80"]
+    volumes: [static:/srv/static:ro]
+volumes:
+  database:
+  media:
+  static:
