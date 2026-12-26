@@ -2,7 +2,7 @@
 
 Este repositorio contiene la aplicación completa para pruebas locales y la demostración pública de Tarazona de la Mancha, Albacete.
 
-- [Portada](https://padeltarazona00-design.github.io/padeltarazona.github.io/) y [demo interactiva](https://padeltarazona00-design.github.io/padeltarazona.github.io/demo.html). GitHub Pages sirve los archivos estáticos de la raíz. La demo simula usuarios, reservas y pagos con datos ficticios guardados en el navegador.
+- [Portada](https://padeltarazona.github.io/) y [demo interactiva](https://padeltarazona.github.io/demo.html). GitHub Pages sirve los archivos estáticos de la raíz. La demo simula usuarios, reservas y pagos con datos ficticios guardados en el navegador.
 - La aplicación con cuentas, sesiones, disponibilidad compartida y pagos usa React, Django y PostgreSQL. Requiere Docker Compose o un servidor propio. GitHub Pages no ejecuta Python.
 - Las reservas son privadas por defecto. El titular puede abrirlas al reservar o desde Reservas, indicando un nivel mínimo y máximo. Pueden unirse hasta tres jugadores adicionales sin repetir el pago de la pista.
 
@@ -11,7 +11,7 @@ Este repositorio es público. Mantén las claves, las bases de datos y las fotos
 ## Descargar el proyecto
 
 ```sh
-git clone https://github.com/padeltarazona00-design/padeltarazona.github.io.git
+git clone https://github.com/padeltarazona/padeltarazona.github.io.git
 cd padeltarazona.github.io
 ```
 
