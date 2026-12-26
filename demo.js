@@ -34,7 +34,15 @@ function seed() {
 }
 function read() {
   try {
-    return JSON.parse(localStorage.getItem(key)) || seed();
+    const data = JSON.parse(localStorage.getItem(key)) || seed();
+    // Las dos reservas ficticias permiten probar ambos límites sin borrar la demo guardada.
+    for (const b of data.bookings) {
+      if (b.owner === 1 && b.start === 35 && !b.game)
+        b.game = { min: 3, max: 4, guests: [2, 3] };
+      if (b.owner === 2 && b.start === 38 && !b.game)
+        b.game = { min: 3.8, max: 5, guests: [] };
+    }
+    return data;
   } catch {
     return seed();
   }
@@ -82,7 +90,10 @@ function ratings() {
 }
 function agenda() {
   const rows = db.bookings
-    .filter((b) => !b.owner || $("role").value !== "Cliente")
+    .filter(
+      (b) =>
+        !b.owner || b.game?.guests.includes(0) || $("role").value !== "Cliente",
+    )
     .sort((a, b) => a.day.localeCompare(b.day) || a.start - b.start);
   return (
     "<section><h2>" +
@@ -102,10 +113,79 @@ function agenda() {
           " · " +
           names[b.owner] +
           (b.price != null ? " · " + money(b.price) + " · Pago simulado" : "") +
-          "</p>",
+          "</p>" +
+          (b.game
+            ? "<p>" +
+              (b.game.guests.length + 1) +
+              "/4 · Nivel " +
+              b.game.min +
+              "–" +
+              b.game.max +
+              (b.game.guests.includes(0) ? " · Te has unido" : "") +
+              (b.game.guests.length === 3 ? " · Completa" : "") +
+              "</p>"
+            : !b.owner
+              ? '<button data-open="' +
+                db.bookings.indexOf(b) +
+                '">Partida privada · Abrir plazas</button>'
+              : ""),
       )
       .join("") || "Aún no hay reservas.") +
     "</section>"
+  );
+}
+const levelFields =
+  '<div class="levels"><label>Nivel mínimo<input type="number" step="0.001" min="0" max="7" required id="low" value="0"></label><label>Nivel máximo<input type="number" step="0.001" min="0" max="7" required id="high" value="7"></label></div><p>El titular paga la pista. Los demás verán tu nombre y podrán unirse hasta completar cuatro.</p>';
+function reason(b) {
+  if (!b.game) return "Privada";
+  if (b.game.guests.length >= 3) return "Completa";
+  if (!b.owner || b.game.guests.includes(0)) return "Ya participas";
+  if (ratings()[0] < b.game.min || ratings()[0] > b.game.max)
+    return "Fuera de nivel";
+  if (
+    db.bookings.some(
+      (x) =>
+        x.day === b.day &&
+        Math.abs(x.start - b.start) < 3 &&
+        (!x.owner || x.game?.guests.includes(0)),
+    )
+  )
+    return "Ya tienes partida";
+  return "";
+}
+function cell(c, t) {
+  const i = db.bookings.findIndex(
+    (b) => b.day === day && b.court === c && b.start === t,
+  );
+  const b = db.bookings[i];
+  if (b?.game) {
+    const msg = reason(b);
+    return (
+      '<td><button class="openSlot" data-seat="' +
+      i +
+      '" ' +
+      (msg ? "disabled" : "") +
+      "><b>" +
+      names[b.owner] +
+      " · " +
+      (1 + b.game.guests.length) +
+      "/4</b><br>Nivel " +
+      b.game.min +
+      "–" +
+      b.game.max +
+      "<br>" +
+      (msg || "Unirme") +
+      "</button></td>"
+    );
+  }
+  return (
+    '<td><button data-court="' +
+    c +
+    '" data-start="' +
+    t +
+    '" ' +
+    (free(c, t) ? ">Libre" : "disabled>Ocupada") +
+    "</button></td>"
   );
 }
 function grid() {
@@ -115,18 +195,7 @@ function grid() {
       "<tr><td>" +
       hour(t) +
       "</td>" +
-      db.courts
-        .map(
-          (_, c) =>
-            '<td><button data-court="' +
-            c +
-            '" data-start="' +
-            t +
-            '" ' +
-            (free(c, t) ? ">Libre" : "disabled>Ocupada") +
-            "</button></td>",
-        )
-        .join("") +
+      db.courts.map((_, c) => cell(c, t)).join("") +
       "</tr>";
   }
   return (
@@ -134,9 +203,13 @@ function grid() {
     today() +
     '" value="' +
     day +
-    '"></label><span>' + db.courts.length + ' pistas · 90 min · ' +
+    '"></label><span>' +
+    db.courts.length +
+    " pistas · 90 min · " +
     money(db.price) +
-    ' · Hora peninsular</span></div><p>Elige una hora de inicio. El simulador incluye todas las franjas del día.</p><div class="scroll"><table><thead><tr><th>Hora</th>' +
+    " · Hora peninsular</span></div><p>Tu nivel: " +
+    ratings()[0].toFixed(3) +
+    '. En azul, partidas a las que puedes unirte sin otro pago. La demo simula el día completo.</p><div class="scroll"><table><thead><tr><th>Hora</th>' +
     db.courts.map((n) => "<th>" + esc(n) + "</th>").join("") +
     "</tr></thead><tbody>" +
     rows +
@@ -302,7 +375,10 @@ function render(message = "") {
       html = settings();
   }
   $("screen").innerHTML =
-    '<p>Tarazona de la Mancha, Albacete</p><h1>' + (page === "Inicio" ? "Hola, Álex" : page) + "</h1>" + html;
+    "<p>Tarazona de la Mancha, Albacete</p><h1>" +
+    (page === "Inicio" ? "Hola, Álex" : page) +
+    "</h1>" +
+    html;
   if ($("day"))
     $("day").onchange = (e) => {
       if (e.target.value >= today()) day = e.target.value;
@@ -316,6 +392,8 @@ function render(message = "") {
 $("role").onchange = () => render();
 $("reset").onclick = () => {
   db = seed();
+  db.bookings[0].game = { min: 3, max: 4, guests: [2, 3] };
+  db.bookings[1].game = { min: 3.8, max: 5, guests: [] };
   day = today();
   page = "Inicio";
   $("role").selectedIndex = 0;
@@ -323,7 +401,39 @@ $("reset").onclick = () => {
 };
 $("close").onclick = () => $("confirmation").close();
 document.addEventListener("click", (e) => {
-  const d = e.target.dataset;
+  const d = e.target.closest("button")?.dataset || {};
+  if (d.seat !== undefined || d.open !== undefined) {
+    const index = Number(d.seat ?? d.open),
+      b = db.bookings[index];
+    const join = d.seat !== undefined;
+    pending = { index, join, day: b.day, start: b.start, court: b.court };
+    $("summary").innerHTML =
+      "<h2>" +
+      esc(db.courts[b.court]) +
+      "</h2><p>" +
+      fmt(b.day) +
+      " · " +
+      hour(b.start) +
+      " – " +
+      hour(b.start + 3) +
+      "</p>" +
+      (join
+        ? "<p>Reserva de " +
+          names[b.owner] +
+          " · " +
+          (1 + b.game.guests.length) +
+          "/4</p><p>Nivel " +
+          b.game.min +
+          "–" +
+          b.game.max +
+          " · Tu nivel " +
+          ratings()[0].toFixed(3) +
+          "</p><p>Te unirás sin otro pago.</p>"
+        : levelFields);
+    $("confirm").textContent = join ? "Confirmar plaza" : "Abrir partida";
+    $("confirmation").showModal();
+    return;
+  }
   if (d.page) {
     page = d.page;
     render();
@@ -351,12 +461,59 @@ document.addEventListener("click", (e) => {
       hour(pending.start + 3) +
       "</p><p>" +
       money(db.price) +
-      " · Simulación sin cargo.</p>";
+      ' · Simulación sin cargo.</p><label class="toggle"><input id="publicGame" type="checkbox"> Abrir partida a otros jugadores</label><div id="levels"><p>Privada. Puedes abrirla después desde Reservas.</p></div>';
+    $("publicGame").onchange = () => {
+      $("levels").innerHTML = $("publicGame").checked
+        ? levelFields
+        : "<p>Privada. Puedes abrirla después desde Reservas.</p>";
+    };
+    $("confirm").textContent = "Simular pago";
     $("confirmation").showModal();
   }
 });
 $("confirm").onclick = () => {
+  let game;
+  if ($("low")) {
+    if (!$("low").reportValidity() || !$("high").reportValidity()) return;
+    if (+$("low").value > +$("high").value) {
+      $("high").setCustomValidity("El máximo no puede ser inferior al mínimo.");
+      $("high").reportValidity();
+      $("high").setCustomValidity("");
+      return;
+    }
+    game = { min: +$("low").value, max: +$("high").value, guests: [] };
+  }
   $("confirmation").close();
+  if (pending.index !== undefined) {
+    const b = db.bookings[pending.index];
+    if (
+      !b ||
+      b.day !== pending.day ||
+      b.start !== pending.start ||
+      b.court !== pending.court
+    )
+      return render("La disponibilidad ha cambiado.");
+    if (pending.join) {
+      if (reason(b)) return render(reason(b));
+      b.game.guests.push(0);
+    } else if (!b.owner && !b.game) {
+      b.game = game;
+    } else return render("La reserva ha cambiado.");
+    page = "Reservas";
+    return save(
+      pending.join ? "Ya formas parte de la partida." : "Partida abierta.",
+    );
+  }
+  if (game) pending.game = game;
+  if (
+    db.bookings.some(
+      (x) =>
+        x.day === pending.day &&
+        Math.abs(x.start - pending.start) < 3 &&
+        x.game?.guests.includes(0),
+    )
+  )
+    return render("Ya te has unido a otra partida a esa hora.");
   if (
     !pending ||
     pending.price !== db.price ||

@@ -232,3 +232,54 @@ hr {
     width: 36px;
   }
 }
+td button.openSlot {
+  background: #d9ecff;
+  color: #113e65;
+  border: 1px solid #93bddf;
+  white-space: normal;
+  line-height: 1.35;
+  min-width: 100px;
+  overflow-wrap: anywhere;
+}
+td button.openSlot b {
+  color: inherit;
+}
+td button.openSlot:disabled {
+  background: #e8e8eb;
+  color: #414754;
+  border-color: #dadce0;
+}
+.levels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 12px;
+}
+.levels input {
+  width: 100%;
+  min-width: 0;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.toggle input {
+  appearance: auto;
+  width: 20px;
+  height: 20px;
+  accent-color: #ae1726;
+}
+summary {
+  cursor: pointer;
+  color: #a51929;
+  padding: 8px 0;
+}
+#confirmation {
+  max-height: 90vh;
+  overflow: auto;
+}
+#summary {
+  margin-bottom: 18px;
+}
