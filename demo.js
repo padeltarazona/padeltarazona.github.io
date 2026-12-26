@@ -134,7 +134,7 @@ function grid() {
     today() +
     '" value="' +
     day +
-    '"></label><span>90 min · ' +
+    '"></label><span>' + db.courts.length + ' pistas · 90 min · ' +
     money(db.price) +
     ' · Hora peninsular</span></div><p>Elige una hora de inicio. El simulador incluye todas las franjas del día.</p><div class="scroll"><table><thead><tr><th>Hora</th>' +
     db.courts.map((n) => "<th>" + esc(n) + "</th>").join("") +
@@ -302,7 +302,7 @@ function render(message = "") {
       html = settings();
   }
   $("screen").innerHTML =
-    "<h1>" + (page === "Inicio" ? "Hola, Álex" : page) + "</h1>" + html;
+    '<p>Tarazona de la Mancha, Albacete</p><h1>' + (page === "Inicio" ? "Hola, Álex" : page) + "</h1>" + html;
   if ($("day"))
     $("day").onchange = (e) => {
       if (e.target.value >= today()) day = e.target.value;
